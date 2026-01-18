@@ -1,0 +1,2395 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Streamline</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <div style="width: 32px; height: 32px; background: var(--gradient); border-radius: 8px;"></div>
+            Stream<span>line</span>
+        </div>
+
+        <nav class="nav-links">
+            <a onclick="switchSection('orderSection')" class="nav-item active" id="nav-orders">
+                <span>📦</span> Order Data
+            </a>
+            <a onclick="switchSection('reportSection')" class="nav-item" id="nav-reports">
+                <span>📊</span> Sales Report
+            </a>
+            <a onclick="switchSection('pendingSection')" class="nav-item" id="nav-pending">
+                <span>⏳</span> SKU Order Pending
+            </a>
+            <a onclick="switchSection('shippingSection')" class="nav-item" id="nav-shipping">
+                <span>🚚</span> Shipping Report
+            </a>
+            <a onclick="switchSection('returnTypeSection')" class="nav-item" id="nav-returnType">
+                <span>↩️</span> Return Type Report
+            </a>
+            <a onclick="switchSection('returnConditionSection')" class="nav-item" id="nav-returnCondition">
+                <span>📋</span> Return Condition Report
+            </a>
+            <a onclick="switchSection('platformTotalSection')" class="nav-item" id="nav-platformTotal">
+                <span>📈</span> Platform Analysis
+            </a>
+        </nav>
+
+        <div class="user-profile">
+            <div class="user-avatar" id="userInitials">U</div>
+            <div style="flex: 1; overflow: hidden;">
+                <div id="userName"
+                    style="font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">User</div>
+                <div class="text-muted" style="font-size: 0.75rem;">Premium Plan</div>
+            </div>
+            <button onclick="logout()"
+                style="background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0.5rem; display: flex; align-items: center; justify-content: center;"
+                title="Logout">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                    class="feather feather-log-out">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                    <polyline points="16 17 21 12 16 7"></polyline>
+                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Order Section -->
+        <div id="orderSection" class="fade-in">
+            <div class="dashboard-header">
+                <div>
+                    <h1>Order Management</h1>
+                    <p class="text-muted">Manage your daily orders and track shipments.</p>
+                </div>
+                <div class="action-bar">
+                    <div style="position: relative; margin-right: 1rem;">
+                        <input type="text" id="searchInput" placeholder="Scan Barcode or Search..." class="form-input"
+                            style="padding-left: 2.5rem; min-width: 250px;"
+                            onkeydown="if(event.key === 'Enter') handleSearch(this.value)">
+                        <span
+                            style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); opacity: 0.5;">🔍</span>
+                    </div>
+                    <button onclick="addResultRow()" class="btn btn-primary">
+                        + Add Row
+                    </button>
+                    <button onclick="addBulkRows(1000)" class="btn btn-glass" title="Add 1000 empty rows at once">
+                        + 1000 Rows
+                    </button>
+                    <button onclick="exportToCSV()" class="btn btn-glass">
+                        Export CSV
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="excel-table">
+                    <thead>
+                        <tr>
+                            <th>Order Date</th>
+                            <th>Order No.</th>
+                            <th>Packing No.</th>
+                            <th>Ship Date</th>
+                            <th>Platform</th>
+                            <th>SKU</th>
+                            <th>Amount</th>
+                            <th>Tracking No.</th>
+                            <th>Return Date</th>
+                            <th>Return Type</th>
+                            <th>Return Tracking</th>
+                            <th>Condition</th>
+                            <th>Ship Charge</th>
+                            <th>Commission</th>
+                            <th>Payment Receive</th>
+                            <th>Claim Status</th>
+                            <th>Invoice No.</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- Rows will be injected here -->
+                    </tbody>
+                </table>
+                <div id="emptyState" class="text-center text-muted" style="padding: 3rem; display: none;">
+                    No orders found. Click "+ Add Row" to start.
+                </div>
+            </div>
+        </div>
+
+        <!-- Report Section (Initially Hidden) -->
+        <div id="reportSection" class="fade-in hidden">
+            <div class="dashboard-header">
+                <div>
+                    <h2>Sales Reports</h2>
+                    <p class="text-muted">Generate pivot tables and analyze performance.</p>
+                </div>
+            </div>
+
+            <div
+                style="background: var(--bg-card); padding: 2rem; border-radius: 1rem; border: 1px solid var(--border);">
+                <div style="display: flex; gap: 1.5rem; align-items: end; margin-bottom: 2rem;">
+                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                        <label class="form-label">Start Date</label>
+                        <div
+                            style="display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 0.5rem; padding-right: 10px; background: var(--bg-card);">
+                            <input type="text" id="reportStart_display" class="form-input" placeholder="DD-MM-YYYY"
+                                style="flex: 1; border: none;" readonly>
+                            <div style="position: relative; width: 24px; height: 24px; cursor: pointer;"
+                                title="Open Calendar" onclick="this.querySelector('input[type=date]').showPicker()">
+                                <span style="font-size: 20px;">📅</span>
+                                <input type="date" id="reportStart"
+                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10;"
+                                    onchange="syncReportDate(this, 'reportStart_display')">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                        <label class="form-label">End Date</label>
+                        <div
+                            style="display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 0.5rem; padding-right: 10px; background: var(--bg-card);">
+                            <input type="text" id="reportEnd_display" class="form-input" placeholder="DD-MM-YYYY"
+                                style="flex: 1; border: none;" readonly>
+                            <div style="position: relative; width: 24px; height: 24px; cursor: pointer;"
+                                title="Open Calendar" onclick="this.querySelector('input[type=date]').showPicker()">
+                                <span style="font-size: 20px;">📅</span>
+                                <input type="date" id="reportEnd"
+                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10;"
+                                    onchange="syncReportDate(this, 'reportEnd_display')">
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="generateReport()" class="btn btn-primary" style="height: 48px; min-width: 150px;">
+                        Generate Analysis
+                    </button>
+                </div>
+
+                <div id="reportResults" style="overflow-x: auto; min-height: 100px;">
+                    <div class="text-center text-muted" style="padding: 2rem;">
+                        Select a date range and click Generate to see the report.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending Order Section (Initially Hidden) -->
+        <div id="pendingSection" class="fade-in hidden">
+            <div class="dashboard-header">
+                <div>
+                    <h2>SKU Order Pending</h2>
+                    <p class="text-muted">Track orders that have not yet been shipped.</p>
+                </div>
+            </div>
+
+            <div
+                style="background: var(--bg-card); padding: 2rem; border-radius: 1rem; border: 1px solid var(--border);">
+                <div style="display: flex; gap: 1.5rem; align-items: end; margin-bottom: 2rem;">
+                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                        <label class="form-label">Start Date</label>
+                        <div
+                            style="display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 0.5rem; padding-right: 10px; background: var(--bg-card);">
+                            <input type="text" id="pendingStart_display" class="form-input" placeholder="DD-MM-YYYY"
+                                style="flex: 1; border: none;" readonly>
+                            <div style="position: relative; width: 24px; height: 24px; cursor: pointer;"
+                                title="Open Calendar" onclick="this.querySelector('input[type=date]').showPicker()">
+                                <span style="font-size: 20px;">📅</span>
+                                <input type="date" id="pendingStart"
+                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10;"
+                                    onchange="syncReportDate(this, 'pendingStart_display')">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                        <label class="form-label">End Date</label>
+                        <div
+                            style="display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 0.5rem; padding-right: 10px; background: var(--bg-card);">
+                            <input type="text" id="pendingEnd_display" class="form-input" placeholder="DD-MM-YYYY"
+                                style="flex: 1; border: none;" readonly>
+                            <div style="position: relative; width: 24px; height: 24px; cursor: pointer;"
+                                title="Open Calendar" onclick="this.querySelector('input[type=date]').showPicker()">
+                                <span style="font-size: 20px;">📅</span>
+                                <input type="date" id="pendingEnd"
+                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10;"
+                                    onchange="syncReportDate(this, 'pendingEnd_display')">
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="generatePendingReport()" class="btn btn-primary"
+                        style="height: 48px; min-width: 150px;">
+                        Generate Pending
+                    </button>
+                </div>
+
+                <div id="pendingResults" style="overflow-x: auto; min-height: 100px;">
+                    <div class="text-center text-muted" style="padding: 2rem;">
+                        Select a date range and click Generate to see the pending orders.
+                    </div>
+                </div>
+            </div>
+        </div>
+        </div>
+
+        <!-- Shipping Report Section (Initially Hidden) -->
+        <div id="shippingSection" class="fade-in hidden">
+            <div class="dashboard-header">
+                <div>
+                    <h2>Shipping Report</h2>
+                    <p class="text-muted">Generate reports based on Ship Date.</p>
+                </div>
+            </div>
+
+            <div
+                style="background: var(--bg-card); padding: 2rem; border-radius: 1rem; border: 1px solid var(--border);">
+                <div style="display: flex; gap: 1.5rem; align-items: end; margin-bottom: 2rem;">
+                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                        <label class="form-label">Start Date</label>
+                        <div
+                            style="display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 0.5rem; padding-right: 10px; background: var(--bg-card);">
+                            <input type="text" id="shippingStart_display" class="form-input" placeholder="DD-MM-YYYY"
+                                style="flex: 1; border: none;" readonly>
+                            <div style="position: relative; width: 24px; height: 24px; cursor: pointer;"
+                                title="Open Calendar" onclick="this.querySelector('input[type=date]').showPicker()">
+                                <span style="font-size: 20px;">📅</span>
+                                <input type="date" id="shippingStart"
+                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10;"
+                                    onchange="syncReportDate(this, 'shippingStart_display')">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                        <label class="form-label">End Date</label>
+                        <div
+                            style="display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 0.5rem; padding-right: 10px; background: var(--bg-card);">
+                            <input type="text" id="shippingEnd_display" class="form-input" placeholder="DD-MM-YYYY"
+                                style="flex: 1; border: none;" readonly>
+                            <div style="position: relative; width: 24px; height: 24px; cursor: pointer;"
+                                title="Open Calendar" onclick="this.querySelector('input[type=date]').showPicker()">
+                                <span style="font-size: 20px;">📅</span>
+                                <input type="date" id="shippingEnd"
+                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10;"
+                                    onchange="syncReportDate(this, 'shippingEnd_display')">
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="generateShippingReport()" class="btn btn-primary"
+                        style="height: 48px; min-width: 150px;">
+                        Generate Analysis
+                    </button>
+                </div>
+
+                <div id="shippingResults" style="overflow-x: auto; min-height: 100px;">
+                    <div class="text-center text-muted" style="padding: 2rem;">
+                        Select a date range and click Generate to see the shipping report.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Return Type Report Section (Initially Hidden) -->
+        <div id="returnTypeSection" class="fade-in hidden">
+            <div class="dashboard-header">
+                <div>
+                    <h2>Return Type Report</h2>
+                    <p class="text-muted">Analyze returns by Platform and Return Type.</p>
+                </div>
+            </div>
+
+            <div
+                style="background: var(--bg-card); padding: 2rem; border-radius: 1rem; border: 1px solid var(--border);">
+                <div style="display: flex; gap: 1.5rem; align-items: end; margin-bottom: 2rem;">
+                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                        <label class="form-label">Start Date</label>
+                        <div
+                            style="display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 0.5rem; padding-right: 10px; background: var(--bg-card);">
+                            <input type="text" id="returnTypeStart_display" class="form-input" placeholder="DD-MM-YYYY"
+                                style="flex: 1; border: none;" readonly>
+                            <div style="position: relative; width: 24px; height: 24px; cursor: pointer;"
+                                title="Open Calendar" onclick="this.querySelector('input[type=date]').showPicker()">
+                                <span style="font-size: 20px;">📅</span>
+                                <input type="date" id="returnTypeStart"
+                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10;"
+                                    onchange="syncReportDate(this, 'returnTypeStart_display')">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                        <label class="form-label">End Date</label>
+                        <div
+                            style="display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 0.5rem; padding-right: 10px; background: var(--bg-card);">
+                            <input type="text" id="returnTypeEnd_display" class="form-input" placeholder="DD-MM-YYYY"
+                                style="flex: 1; border: none;" readonly>
+                            <div style="position: relative; width: 24px; height: 24px; cursor: pointer;"
+                                title="Open Calendar" onclick="this.querySelector('input[type=date]').showPicker()">
+                                <span style="font-size: 20px;">📅</span>
+                                <input type="date" id="returnTypeEnd"
+                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10;"
+                                    onchange="syncReportDate(this, 'returnTypeEnd_display')">
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="generateReturnTypeReport()" class="btn btn-primary"
+                        style="height: 48px; min-width: 150px;">
+                        Generate Analysis
+                    </button>
+                </div>
+
+                <div id="returnTypeResults" style="overflow-x: auto; min-height: 100px;">
+                    <div class="text-center text-muted" style="padding: 2rem;">
+                        Select a date range and click Generate to see the return type report.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Return Condition Report Section (Initially Hidden) -->
+        <div id="returnConditionSection" class="fade-in hidden">
+            <div class="dashboard-header">
+                <div>
+                    <h2>Return Condition Report</h2>
+                    <p class="text-muted">Analyze returns by Platform and Condition.</p>
+                </div>
+            </div>
+
+            <div
+                style="background: var(--bg-card); padding: 2rem; border-radius: 1rem; border: 1px solid var(--border);">
+                <div style="display: flex; gap: 1.5rem; align-items: end; margin-bottom: 2rem;">
+                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                        <label class="form-label">Start Date</label>
+                        <div
+                            style="display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 0.5rem; padding-right: 10px; background: var(--bg-card);">
+                            <input type="text" id="returnConditionStart_display" class="form-input"
+                                placeholder="DD-MM-YYYY" style="flex: 1; border: none;" readonly>
+                            <div style="position: relative; width: 24px; height: 24px; cursor: pointer;"
+                                title="Open Calendar" onclick="this.querySelector('input[type=date]').showPicker()">
+                                <span style="font-size: 20px;">📅</span>
+                                <input type="date" id="returnConditionStart"
+                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10;"
+                                    onchange="syncReportDate(this, 'returnConditionStart_display')">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                        <label class="form-label">End Date</label>
+                        <div
+                            style="display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 0.5rem; padding-right: 10px; background: var(--bg-card);">
+                            <input type="text" id="returnConditionEnd_display" class="form-input"
+                                placeholder="DD-MM-YYYY" style="flex: 1; border: none;" readonly>
+                            <div style="position: relative; width: 24px; height: 24px; cursor: pointer;"
+                                title="Open Calendar" onclick="this.querySelector('input[type=date]').showPicker()">
+                                <span style="font-size: 20px;">📅</span>
+                                <input type="date" id="returnConditionEnd"
+                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10;"
+                                    onchange="syncReportDate(this, 'returnConditionEnd_display')">
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="generateReturnConditionReport()" class="btn btn-primary"
+                        style="height: 48px; min-width: 150px;">
+                        Generate Analysis
+                    </button>
+                </div>
+
+                <div id="returnConditionResults" style="overflow-x: auto; min-height: 100px;">
+                    <div class="text-center text-muted" style="padding: 2rem;">
+                        Select a date range and click Generate to see the return condition report.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Platform Total Section (Initially Hidden) -->
+        <div id="platformTotalSection" class="fade-in hidden">
+            <div class="dashboard-header">
+                <div>
+                    <h2>Platform Analysis</h2>
+                    <p class="text-muted">Analyze platform performance by date. (Rows: Platform, Columns: Date)</p>
+                </div>
+            </div>
+
+            <div
+                style="background: var(--bg-card); padding: 2rem; border-radius: 1rem; border: 1px solid var(--border);">
+                <div style="display: flex; gap: 1.5rem; align-items: end; margin-bottom: 2rem;">
+                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                        <label class="form-label">Start Date</label>
+                        <div
+                            style="display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 0.5rem; padding-right: 10px; background: var(--bg-card);">
+                            <input type="text" id="platformTotalStart_display" class="form-input"
+                                placeholder="DD-MM-YYYY" style="flex: 1; border: none;" readonly>
+                            <div style="position: relative; width: 24px; height: 24px; cursor: pointer;"
+                                title="Open Calendar" onclick="this.querySelector('input[type=date]').showPicker()">
+                                <span style="font-size: 20px;">📅</span>
+                                <input type="date" id="platformTotalStart"
+                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10;"
+                                    onchange="syncReportDate(this, 'platformTotalStart_display')">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                        <label class="form-label">End Date</label>
+                        <div
+                            style="display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 0.5rem; padding-right: 10px; background: var(--bg-card);">
+                            <input type="text" id="platformTotalEnd_display" class="form-input" placeholder="DD-MM-YYYY"
+                                style="flex: 1; border: none;" readonly>
+                            <div style="position: relative; width: 24px; height: 24px; cursor: pointer;"
+                                title="Open Calendar" onclick="this.querySelector('input[type=date]').showPicker()">
+                                <span style="font-size: 20px;">📅</span>
+                                <input type="date" id="platformTotalEnd"
+                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10;"
+                                    onchange="syncReportDate(this, 'platformTotalEnd_display')">
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="generatePlatformTotalReport()" class="btn btn-primary"
+                        style="height: 48px; min-width: 150px;">
+                        Generate Analysis
+                    </button>
+                </div>
+
+                <div id="platformTotalResults" style="overflow-x: auto; min-height: 100px;">
+                    <div class="text-center text-muted" style="padding: 2rem;">
+                        Select a date range and click Generate to see the platform analysis.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Platform Manager Modal -->
+    <div id="platformModal" class="modal-overlay">
+        <!-- ... (Platform Modal Content) ... -->
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2>Manage Platforms</h2>
+                <button onclick="closePlatformModal()" class="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="display: flex; gap: 10px; margin-bottom: 1rem;">
+                    <input type="text" id="newPlatformInput" class="form-input" placeholder="Enter platform name...">
+                    <button onclick="addPlatformFromModal()" class="btn btn-primary">Add</button>
+                </div>
+                <div class="table-container" style="max-height: 400px; overflow-y: auto;">
+                    <table class="excel-table">
+                        <thead>
+                            <tr>
+                                <th>Platform Name</th>
+                                <th style="width: 50px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="platformListBody">
+                            <!-- List loads here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SKU Manager Modal -->
+    <div id="skuModal" class="modal-overlay">
+        <!-- ... (SKU Modal Content) ... -->
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2>Manage SKUs</h2>
+                <button onclick="closeSkuModal()" class="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="display: flex; gap: 10px; margin-bottom: 1rem;">
+                    <input type="text" id="newSkuInput" class="form-input" placeholder="Enter SKU name...">
+                    <button onclick="addSkuFromModal()" class="btn btn-primary">Add</button>
+                </div>
+                <!-- Search for SKU Modal -->
+                <div style="margin-bottom: 10px;">
+                    <input type="text" id="skuSearchInput" class="form-input" placeholder="Search saved SKUs..."
+                        onkeyup="filterSkuList()">
+                </div>
+                <div class="table-container" style="max-height: 400px; overflow-y: auto;">
+                    <table class="excel-table">
+                        <thead>
+                            <tr>
+                                <th>SKU Name</th>
+                                <th style="width: 80px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="skuListBody">
+                            <!-- List loads here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Return Type Manager Modal -->
+    <div id="returnTypeModal" class="modal-overlay">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2>Manage Return Types</h2>
+                <button onclick="closeReturnTypeModal()" class="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="display: flex; gap: 10px; margin-bottom: 1rem;">
+                    <input type="text" id="newReturnTypeInput" class="form-input" placeholder="Enter type...">
+                    <button onclick="addReturnTypeFromModal()" class="btn btn-primary">Add</button>
+                </div>
+                <div class="table-container" style="max-height: 400px; overflow-y: auto;">
+                    <table class="excel-table">
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th style="width: 80px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="returnTypeListBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Condition Manager Modal -->
+    <div id="conditionModal" class="modal-overlay">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2>Manage Conditions</h2>
+                <button onclick="closeConditionModal()" class="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="display: flex; gap: 10px; margin-bottom: 1rem;">
+                    <input type="text" id="newConditionInput" class="form-input" placeholder="Enter condition...">
+                    <button onclick="addConditionFromModal()" class="btn btn-primary">Add</button>
+                </div>
+                <div class="table-container" style="max-height: 400px; overflow-y: auto;">
+                    <table class="excel-table">
+                        <thead>
+                            <tr>
+                                <th>Condition</th>
+                                <th style="width: 80px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="conditionListBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Auth Check
+        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        if (!currentUser) {
+            window.location.href = 'signin.html';
+        } else {
+            document.getElementById('userName').textContent = currentUser.name;
+            document.getElementById('userInitials').textContent = currentUser.name.charAt(0).toUpperCase();
+        }
+
+        // Navigation Logic - SPA Toggle
+        function switchSection(sectionId) {
+            // Hide all sections
+            document.getElementById('orderSection').classList.add('hidden');
+            document.getElementById('reportSection').classList.add('hidden');
+            document.getElementById('pendingSection').classList.add('hidden');
+            document.getElementById('shippingSection').classList.add('hidden');
+            document.getElementById('returnTypeSection').classList.add('hidden');
+            document.getElementById('returnConditionSection').classList.add('hidden');
+            document.getElementById('platformTotalSection').classList.add('hidden');
+
+            // Show target section
+            document.getElementById(sectionId).classList.remove('hidden');
+
+            // Update Sidebar Active State
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            if (sectionId === 'orderSection') document.getElementById('nav-orders').classList.add('active');
+            if (sectionId === 'reportSection') document.getElementById('nav-reports').classList.add('active');
+            if (sectionId === 'pendingSection') document.getElementById('nav-pending').classList.add('active');
+            if (sectionId === 'shippingSection') document.getElementById('nav-shipping').classList.add('active');
+            if (sectionId === 'returnTypeSection') document.getElementById('nav-returnType').classList.add('active');
+            if (sectionId === 'returnConditionSection') document.getElementById('nav-returnCondition').classList.add('active');
+            if (sectionId === 'platformTotalSection') document.getElementById('nav-platformTotal').classList.add('active');
+        }
+
+        // Data Management
+        let orders = JSON.parse(localStorage.getItem('orders_' + currentUser.email) || '[]');
+        const tableBody = document.getElementById('tableBody');
+        const emptyState = document.getElementById('emptyState');
+
+        // Platform Management
+        let platforms = JSON.parse(localStorage.getItem('platforms_' + currentUser.email) || '[]');
+        const defaultPlatforms = [
+            'AJ', 'AMZ', 'RW', 'MY', 'HR', 'Cloth', 'DC', 'AMZ COM', 'TR VE', 'LM',
+            'ONDC', 'TC', 'NET', 'Cbazar', 'SV', 'AJ-DE', 'AJ-TN', 'INF', 'TR', 'T CENTER',
+            'MY-DE', 'MY STORE', 'MY-JIHU', 'HR-TRENDY'
+        ];
+
+        function loadPlatforms() {
+            if (platforms.length === 0) {
+                platforms = [...defaultPlatforms];
+            }
+
+            // Auto-learn from existing orders (legacy support)
+            const existingInOrders = [...new Set(orders.map(o => o.platform).filter(p => p && p.trim() !== ''))];
+            existingInOrders.forEach(p => {
+                if (!platforms.includes(p)) {
+                    platforms.push(p);
+                }
+            });
+
+            platforms.sort();
+            savePlatforms();
+        }
+
+        function savePlatforms() {
+            localStorage.setItem('platforms_' + currentUser.email, JSON.stringify(platforms));
+        }
+
+        function saveOrders() {
+            localStorage.setItem('orders_' + currentUser.email, JSON.stringify(orders));
+        }
+
+        // SKU Management
+        let skus = JSON.parse(localStorage.getItem('skus_' + currentUser.email) || '[]');
+        const defaultSkus = [
+            'JH-153', 'JH-135', 'JH-006', 'JH-016', 'JH-139', 'JH-193', 'JH-145', 'JH-125', 'JH-203', 'JH-107', 'JH-1451', 'JH-141', 'JH-110', 'JH-129',
+            'JH-171', 'JH-167', 'JH-202', 'JH-116', 'JH-108', 'K-016', 'JH-156', 'JH-172',
+            'K-198-S-36 BLUE', 'K-198-M-38 BLUE', 'K-198-L-40 BLUE', 'K-198-XL-42 BLUE', 'K-198-XXL-44 BLUE', 'K-198-3XL-46 BLUE', 'K-198-4XL-48 BLUE', 'K-198-5XL-50 BLUE',
+            'JH-124', 'JH-1447', 'JH-128', 'JH-136', 'JH-142', 'JH-209', 'JH-114', 'JH-123', 'JH-157',
+            'K-195-S-36 GRAY', 'K-195-M-38 GRAY', 'K-195-L-40 GRAY', 'K-195-XL-42 GRAY', 'K-195-XXL-44 GRAY', 'K-195-3XL-46 GRAY', 'K-195-4XL-48 GRAY', 'K-195-5XL-50 GRAY',
+            'JH-207', 'JH-194',
+            'K-197-XS-34 YELLOW', 'K-197-S-36 YELLOW', 'K-197-M-38 YELLOW', 'K-197-L-40 YELLOW', 'K-197-XL-42 YELLOW', 'K-197-XXL-44 YELLOW', 'K-197-3XL-46 YELLOW', 'K-197-4XL-48 YELLOW', 'K-197-5XL-50 YELLOW',
+            'JH-222', 'JH-181',
+            'K-196-S-36 MAROON', 'K-196-M-38 MAROON', 'K-196-L-40 MAROON', 'K-196-XL-42 MAROON', 'K-196-XXL-44 MAROON', 'K-196-3XL-46 MAROON', 'K-196-4XL-48 MAROON', 'K-196-5XL-50 MAROON',
+            'JH-180', 'JH-134',
+            // Image 1
+            'K-199-XS-34 BLACK', 'K-199-S-36 BLACK', 'K-199-M-38 BLACK', 'K-199-L-40 BLACK', 'K-199-XL-42 BLACK', 'K-199-XXL-44 BLACK', 'K-199-3XL-46 BLACK', 'K-199-4XL-48 BLACK', 'K-199-5XL-50 BLACK',
+            'JH-155', 'JH-149', 'JH-1449', 'JH-146', 'JH-132',
+            // Image 2
+            'JH-160', 'JH-175', 'JH-187', 'JH-152', 'JH-131', 'JH-1448', 'JH-170',
+            'K-183-S-36', 'K-183-M-38', 'K-183-L-40', 'K-183-XL-42', 'K-183-XXL-44', 'K-183-3XL-46', 'K-183-4XL-48', 'K-183-5XL-50',
+            // Image 3
+            'JH-143', 'JH-111', 'T-1449', 'JH-140', 'JH-150', 'JH-102', 'JH-154', 'JH-217', 'JH-223', 'JH-013', 'JH-133', 'JH-220', 'JH-138', 'JH-177',
+            // Image 4
+            'JH-221', 'JH-224', 'JH-165', 'JH-211', 'JH-1450', 'JH-231', 'JH-232',
+            'K-200-S-36', 'K-200-M-38', 'K-200-L-40', 'K-200-XL-42', 'K-200-XXL-44', 'K-200-3XL-46', 'K-200-4XL-48',
+            // Image 5
+            'K-200-5XL-50', 'JH-210', 'JH-166', 'JH-2112', 'JH-127', 'JH-2321', 'JH-242', 'JH-130', 'JH-126', 'JH-169', 'JH-241', 'JH-243', 'JH-244', 'JH-245',
+            // Image 6 (New Batch)
+            'T-023', 'JH-246', 'JH-248', 'JH-250', 'JH-208', 'JH-247', 'JH-228', 'JH-249', 'JH-164', 'JH-251', 'JH-254', 'JH-267', 'K-067', 'JH-290',
+            // Image 7
+            'JH-281', 'JH-206', 'JH-265', 'JH-296', 'JH-297', 'JH-298', 'JH-270', 'JH-227', 'JH-289', 'AD-1744', 'JH-284', 'JH-294', 'JH-295', 'JH-280',
+            // Image 8
+            'JH-115', 'JH-299', 'JH-0001', 'JH-0002', 'JH-0003', 'JH-0004', 'JH-182', 'JH-307', 'JH-287', '1229', 'NAVRATRI PIECE', 'DUPATTA', 'JH-286', 'JH-118',
+            // Image 9
+            'JH-291', 'JH-192', 'JH-226', 'JH-292', 'JH-305', 'JH-321-M', 'JH-325', 'JH-324'
+        ];
+
+        function loadSkus() {
+            // Merge defaults into the list (ensures new defaults are added to existing users)
+            defaultSkus.forEach(d => {
+                if (!skus.includes(d)) {
+                    skus.push(d);
+                }
+            });
+
+            // Auto-learn from existing orders
+            const existingInOrders = [...new Set(orders.map(o => o.sku).filter(s => s && s.trim() !== ''))];
+            existingInOrders.forEach(s => {
+                if (!skus.includes(s)) skus.push(s);
+            });
+            skus.sort();
+            saveSkus();
+        }
+
+        function saveSkus() {
+            localStorage.setItem('skus_' + currentUser.email, JSON.stringify(skus));
+        }
+
+        // Initialize SKUs immediately to sync any new defaults
+        loadSkus();
+
+        // Return Type Management
+        let returnTypes = JSON.parse(localStorage.getItem('returnTypes_' + currentUser.email) || '[]');
+        const defaultReturnTypes = ['Customer', 'RTO'];
+
+        function loadReturnTypes() {
+            if (returnTypes.length === 0) {
+                returnTypes = [...defaultReturnTypes];
+            }
+            returnTypes.sort();
+            saveReturnTypes();
+        }
+
+        function saveReturnTypes() {
+            localStorage.setItem('returnTypes_' + currentUser.email, JSON.stringify(returnTypes));
+        }
+
+        // Condition Management
+        let conditions = JSON.parse(localStorage.getItem('conditions_' + currentUser.email) || '[]');
+        const defaultConditions = [
+            'ok', 'Partial damage', 'Full Damage', 'wrong product', 'Piece missing',
+            'Bag Missing', 'Dupatto missing', 'blouse missing', 'blouse missing & Dupatto missing',
+            'dupatto wrong'
+        ];
+
+        function loadConditions() {
+            if (conditions.length === 0) {
+                conditions = [...defaultConditions];
+            }
+            conditions.sort();
+            saveConditions();
+        }
+
+        function saveConditions() {
+            localStorage.setItem('conditions_' + currentUser.email, JSON.stringify(conditions));
+        }
+
+        // Helper: Get today in DD-MM-YYYY format
+        function getTodayDDMMYYYY() {
+            const today = new Date();
+            const dd = String(today.getDate()).padStart(2, '0');
+            const mm = String(today.getMonth() + 1).padStart(2, '0'); //January is 0!
+            const yyyy = today.getFullYear();
+            return `${dd}-${mm}-${yyyy}`;
+        }
+
+        // Helper to convert DD-MM-YYYY to YYYY-MM-DD for comparison/value
+        function parseDate(dateStr) {
+            if (!dateStr) return '';
+            const parts = dateStr.split('-');
+            if (parts.length === 3) {
+                // Check if it's already YYYY-MM-DD (legacy check)
+                if (parts[0].length === 4) return dateStr;
+                // Convert DD-MM-YYYY to YYYY-MM-DD
+                return `${parts[2]}-${parts[1]}-${parts[0]}`;
+            }
+            return dateStr;
+        }
+
+        function createRowHTML(order, index) {
+            // Calculate ISO date for the hidden pickers
+            const isoOrderDate = parseDate(order.orderDate || '');
+            const isoShipDate = parseDate(order.shipDate || '');
+            const isoReturnDate = parseDate(order.returnDate || '');
+
+            // Platform Options
+            let platformOptions = `<option value="">Select</option>`;
+            platforms.forEach(p => {
+                platformOptions += `<option value="${p}" ${order.platform === p ? 'selected' : ''}>${p}</option>`;
+            });
+            // Add Special Actions
+            platformOptions += `<option value="__NEW__" style="font-weight: bold; color: var(--primary);">+ Add New...</option>`;
+            platformOptions += `<option value="__MANAGE__" style="font-weight: bold;">⚙️ Manage List...</option>`;
+
+            // SKU Options
+            let skuOptions = `<option value="">Select</option>`;
+            skus.forEach(s => {
+                skuOptions += `<option value="${s}" ${order.sku === s ? 'selected' : ''}>${s}</option>`;
+            });
+            skuOptions += `<option value="__NEW__" style="font-weight: bold; color: var(--primary);">+ Add New...</option>`;
+            skuOptions += `<option value="__MANAGE__" style="font-weight: bold;">⚙️ Manage List...</option>`;
+
+            // Return Type Options
+            let returnTypeOptions = `<option value="">Select</option>`;
+            returnTypes.forEach(rt => {
+                returnTypeOptions += `<option value="${rt}" ${order.returnType === rt ? 'selected' : ''}>${rt}</option>`;
+            });
+            returnTypeOptions += `<option value="__NEW__" style="font-weight: bold; color: var(--primary);">+ Add New...</option>`;
+            returnTypeOptions += `<option value="__MANAGE__" style="font-weight: bold;">⚙️ Manage List...</option>`;
+
+            // Condition Options
+            let conditionOptions = `<option value="">Select</option>`;
+            conditions.forEach(c => {
+                conditionOptions += `<option value="${c}" ${order.condition === c ? 'selected' : ''}>${c}</option>`;
+            });
+            conditionOptions += `<option value="__NEW__" style="font-weight: bold; color: var(--primary);">+ Add New...</option>`;
+            conditionOptions += `<option value="__MANAGE__" style="font-weight: bold;">⚙️ Manage List...</option>`;
+
+            return `
+                <tr data-index="${index}">
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 5px;">
+                            <input type="text" class="editable-cell" value="${order.orderDate || ''}" onchange="updateOrder(${index}, 'orderDate', this.value)" placeholder="DD-MM-YYYY" style="min-width: 100px;">
+                            <div style="position: relative; width: 24px; height: 24px; cursor: pointer;" title="Open Calendar" onclick="this.querySelector('input[type=date]').showPicker()">
+                                <span style="font-size: 18px; line-height: 24px;">📅</span>
+                                <input type="date" 
+                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10;" 
+                                    value="${isoOrderDate}"
+                                    onchange="syncDateFromPicker(this, ${index}, 'orderDate')">
+                            </div>
+                        </div>
+                    </td>
+                    <td><input type="text" class="editable-cell" value="${order.orderNumber || ''}" onchange="updateOrder(${index}, 'orderNumber', this.value)" placeholder="ORD-..."></td>
+                    <td><input type="text" class="editable-cell" value="${order.packingNumber || ''}" onchange="updateOrder(${index}, 'packingNumber', this.value)" placeholder="PKG-..."></td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 5px;">
+                            <input type="text" class="editable-cell" value="${order.shipDate || ''}" onchange="updateOrder(${index}, 'shipDate', this.value)" placeholder="DD-MM-YYYY" style="min-width: 100px;">
+                            <div style="position: relative; width: 24px; height: 24px; cursor: pointer;" title="Open Calendar" onclick="this.querySelector('input[type=date]').showPicker()">
+                                <span style="font-size: 18px; line-height: 24px;">📅</span>
+                                <input type="date" 
+                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10;" 
+                                    value="${isoShipDate}"
+                                    onchange="syncDateFromPicker(this, ${index}, 'shipDate')">
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <select class="editable-cell" onchange="handlePlatformChange(this, ${index})">
+                            ${platformOptions}
+                        </select>
+                    </td>
+                    <td>
+                        <select class="editable-cell" onchange="handleSkuChange(this, ${index})">
+                            ${skuOptions}
+                        </select>
+                    </td>
+                    <td><input type="number" class="editable-cell" value="${order.amount || ''}" onchange="updateOrder(${index}, 'amount', this.value)" placeholder="0.00"></td>
+                    <td><input type="text" class="editable-cell" value="${order.trackingNumber || ''}" onchange="updateOrder(${index}, 'trackingNumber', this.value)" placeholder="TRK..."></td>
+                    
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 5px;">
+                            <input type="text" class="editable-cell" value="${order.returnDate || ''}" onchange="updateOrder(${index}, 'returnDate', this.value)" placeholder="DD-MM-YYYY" style="min-width: 100px;">
+                            <div style="position: relative; width: 24px; height: 24px; cursor: pointer;" title="Open Calendar" onclick="this.querySelector('input[type=date]').showPicker()">
+                                <span style="font-size: 18px; line-height: 24px;">📅</span>
+                                <input type="date" 
+                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10;" 
+                                    value="${isoReturnDate}"
+                                    onchange="syncDateFromPicker(this, ${index}, 'returnDate')">
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <select class="editable-cell" onchange="handleReturnTypeChange(this, ${index})">
+                            ${returnTypeOptions}
+                        </select>
+                    </td>
+                    <td><input type="text" class="editable-cell" value="${order.returnTrackingNumber || ''}" onchange="updateOrder(${index}, 'returnTrackingNumber', this.value)" placeholder="Ret. TRK"></td>
+                    <td>
+                        <select class="editable-cell" onchange="handleConditionChange(this, ${index})">
+                            ${conditionOptions}
+                        </select>
+                    </td>
+
+                    <td class="text-center">
+                        <button onclick="deleteOrder(${index})" style="background: none; border: none; color: #ef4444; cursor: pointer; padding: 0.25rem;">
+                            ✕
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }
+
+        // Handle Platform Dropdown Changes
+        window.handlePlatformChange = function (select, index) {
+            const value = select.value;
+
+            if (value === '__NEW__') {
+                const newName = prompt("Enter new platform name:");
+                if (newName && newName.trim() !== "") {
+                    // Add to list
+                    if (!platforms.includes(newName)) {
+                        platforms.push(newName);
+                        platforms.sort();
+                        savePlatforms();
+                    }
+                    // Update order
+                    updateOrder(index, 'platform', newName);
+                    // Re-render to update all dropdowns with the new option
+                    render();
+                } else {
+                    // Reset to previous value if canceled
+                    render();
+                }
+            } else if (value === '__MANAGE__') {
+                openPlatformModal();
+                // Reset this specific dropdown to what it was (or currently saved value)
+                select.value = orders[index].platform || '';
+            } else {
+                updateOrder(index, 'platform', value);
+            }
+        };
+
+        // Platform Modal Logic
+        window.openPlatformModal = function () {
+            const modal = document.getElementById('platformModal');
+            const listBody = document.getElementById('platformListBody');
+
+            listBody.innerHTML = '';
+            platforms.forEach(p => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${p}</td>
+                    <td>
+                        <button onclick="removePlatform('${p}')" style="color: #ef4444; background: none; border: none; cursor: pointer;">🗑️</button>
+                    </td>
+                `;
+                listBody.appendChild(tr);
+            });
+
+            modal.classList.add('active');
+        };
+
+        window.closePlatformModal = function () {
+            document.getElementById('platformModal').classList.remove('active');
+        };
+
+        window.addPlatformFromModal = function () {
+            const input = document.getElementById('newPlatformInput');
+            const name = input.value.trim();
+            if (name) {
+                if (!platforms.includes(name)) {
+                    platforms.push(name);
+                    platforms.sort();
+                    savePlatforms();
+                    openPlatformModal(); // Refresh list
+                    render(); // Refresh main table
+                } else {
+                    alert('Platform already exists!');
+                }
+                input.value = '';
+            }
+        };
+
+        window.removePlatform = function (name) {
+            if (confirm(`Delete platform '${name}'?`)) {
+                platforms = platforms.filter(p => p !== name);
+                savePlatforms();
+                openPlatformModal(); // Refresh list
+                render(); // Refresh main table
+            }
+        };
+
+        // Close modal on outside click
+        document.getElementById('platformModal').addEventListener('click', function (e) {
+            if (e.target === this) closePlatformModal();
+        });
+
+        // SKU Logic
+        window.handleSkuChange = function (selectElement, index) {
+            const value = selectElement.value;
+            if (value === '__NEW__') {
+                const newName = prompt("Enter new SKU:");
+                if (newName && newName.trim() !== "") {
+                    // Add to list if not exists
+                    if (!skus.includes(newName.trim())) {
+                        skus.push(newName.trim());
+                        skus.sort();
+                        saveSkus();
+                    }
+                    updateOrder(index, 'sku', newName.trim());
+                } else {
+                    // Reset to previous value logic is hard without tracking, 
+                    // just render to reset
+                    render();
+                }
+            } else if (value === '__MANAGE__') {
+                openSkuModal();
+                // Reset select to what it was in data
+                render();
+            } else {
+                updateOrder(index, 'sku', value);
+            }
+        };
+
+        window.openSkuModal = function () {
+            const modal = document.getElementById('skuModal');
+            const listBody = document.getElementById('skuListBody');
+            listBody.innerHTML = '';
+
+            skus.forEach(s => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${s}</td>
+                    <td class="text-center" style="white-space: nowrap;">
+                        <button onclick="editSku('${s}')" style="margin-right: 5px; background: none; border: none; font-size: 16px; cursor: pointer;" title="Edit Name">✏️</button>
+                        <button onclick="removeSku('${s}')" style="color: red; border: none; background: none; cursor: pointer; font-size: 16px;" title="Delete">🗑️</button>
+                    </td>
+                `;
+                listBody.appendChild(row);
+            });
+
+            modal.style.display = 'flex';
+        };
+
+        window.closeSkuModal = function () {
+            document.getElementById('skuModal').style.display = 'none';
+        };
+
+        window.addSkuFromModal = function () {
+            const input = document.getElementById('newSkuInput');
+            const name = input.value.trim();
+            if (name) {
+                if (!skus.includes(name)) {
+                    skus.push(name);
+                    skus.sort();
+                    saveSkus();
+                    filterSkuList();
+                    render();
+                } else {
+                    alert('SKU already exists!');
+                }
+                input.value = '';
+            }
+        };
+
+        window.editSku = function (oldName) {
+            const newName = prompt("Rename SKU '" + oldName + "' to:", oldName);
+            if (newName && newName.trim() !== "" && newName !== oldName) {
+                const normalizedNewName = newName.trim();
+
+                if (skus.includes(normalizedNewName)) {
+                    alert("SKU '" + normalizedNewName + "' already exists.");
+                    return;
+                }
+
+                // Update List
+                const index = skus.indexOf(oldName);
+                if (index !== -1) {
+                    skus[index] = normalizedNewName;
+                    skus.sort();
+                    saveSkus();
+                }
+
+                // Update ALL orders that use this SKU
+                // We need to check all orders, not just current page
+                let updatedCount = 0;
+                orders.forEach(o => {
+                    if (o.sku === oldName) {
+                        o.sku = normalizedNewName;
+                        updatedCount++;
+                    }
+                });
+
+                if (updatedCount > 0) {
+                    saveOrders();
+                    alert(`Renamed SKU and updated ${updatedCount} order(s).`);
+                }
+
+                filterSkuList();
+                render();
+            }
+        };
+
+        window.removeSku = function (name) {
+            if (confirm(`Delete SKU '${name}'? This will NOT delete it from existing orders, only from the dropdown list.`)) {
+                skus = skus.filter(s => s !== name);
+                saveSkus();
+                filterSkuList();
+                render();
+            }
+        };
+
+        window.filterSkuList = function () {
+            const query = document.getElementById('skuSearchInput').value.toLowerCase();
+            const listBody = document.getElementById('skuListBody');
+            listBody.innerHTML = '';
+
+            skus.filter(s => s.toLowerCase().includes(query)).forEach(s => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${s}</td>
+                    <td class="text-center" style="white-space: nowrap;">
+                        <button onclick="editSku('${s}')" style="margin-right: 5px; background: none; border: none; font-size: 16px; cursor: pointer;" title="Edit Name">✏️</button>
+                        <button onclick="removeSku('${s}')" style="color: red; border: none; background: none; cursor: pointer; font-size: 16px;" title="Delete">🗑️</button>
+                    </td>
+                `;
+                listBody.appendChild(row);
+            });
+        };
+
+        // Return Type Logic
+        window.handleReturnTypeChange = function (selectElement, index) {
+            const value = selectElement.value;
+            if (value === '__NEW__') {
+                const newName = prompt("Enter new Return Type:");
+                if (newName && newName.trim() !== "") {
+                    if (!returnTypes.includes(newName.trim())) {
+                        returnTypes.push(newName.trim());
+                        returnTypes.sort();
+                        saveReturnTypes();
+                    }
+                    updateOrder(index, 'returnType', newName.trim());
+                    render();
+                } else {
+                    render();
+                }
+            } else if (value === '__MANAGE__') {
+                openReturnTypeModal();
+                render();
+            } else {
+                updateOrder(index, 'returnType', value);
+            }
+        };
+
+        window.openReturnTypeModal = function () {
+            const listBody = document.getElementById('returnTypeListBody');
+            listBody.innerHTML = '';
+
+            returnTypes.forEach(rt => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${rt}</td>
+                    <td class="text-center" style="white-space: nowrap;">
+                        <button onclick="editReturnType('${rt}')" style="margin-right: 5px; background: none; border: none; font-size: 16px; cursor: pointer;" title="Edit">✏️</button>
+                        <button onclick="removeReturnType('${rt}')" style="color: red; border: none; background: none; cursor: pointer; font-size: 16px;" title="Delete">🗑️</button>
+                    </td>
+                `;
+                listBody.appendChild(row);
+            });
+            document.getElementById('returnTypeModal').style.display = 'flex';
+        };
+
+        window.closeReturnTypeModal = function () {
+            document.getElementById('returnTypeModal').style.display = 'none';
+        };
+
+        window.addReturnTypeFromModal = function () {
+            const input = document.getElementById('newReturnTypeInput');
+            const name = input.value.trim();
+            if (name) {
+                if (!returnTypes.includes(name)) {
+                    returnTypes.push(name);
+                    returnTypes.sort();
+                    saveReturnTypes();
+                    openReturnTypeModal();
+                    render();
+                } else {
+                    alert('Type already exists!');
+                }
+                input.value = '';
+            }
+        };
+
+        window.removeReturnType = function (name) {
+            if (confirm(`Delete '${name}'?`)) {
+                returnTypes = returnTypes.filter(rt => rt !== name);
+                saveReturnTypes();
+                openReturnTypeModal();
+                render();
+            }
+        };
+
+        window.editReturnType = function (oldName) {
+            const newName = prompt("Rename '" + oldName + "' to:", oldName);
+            if (newName && newName.trim() !== "" && newName !== oldName) {
+                const normalizedNewName = newName.trim();
+
+                if (returnTypes.includes(normalizedNewName)) {
+                    alert("'" + normalizedNewName + "' already exists.");
+                    return;
+                }
+
+                // Update List
+                const index = returnTypes.indexOf(oldName);
+                if (index !== -1) {
+                    returnTypes[index] = normalizedNewName;
+                    returnTypes.sort();
+                    saveReturnTypes();
+                }
+
+                // Update Orders
+                let updatedCount = 0;
+                orders.forEach(o => {
+                    if (o.returnType === oldName) {
+                        o.returnType = normalizedNewName;
+                        updatedCount++;
+                    }
+                });
+
+                if (updatedCount > 0) saveOrders();
+
+                openReturnTypeModal();
+                render();
+            }
+        };
+
+        // Condition Logic
+        window.handleConditionChange = function (selectElement, index) {
+            const value = selectElement.value;
+            if (value === '__NEW__') {
+                const newName = prompt("Enter new Condition:");
+                if (newName && newName.trim() !== "") {
+                    if (!conditions.includes(newName.trim())) {
+                        conditions.push(newName.trim());
+                        conditions.sort();
+                        saveConditions();
+                    }
+                    updateOrder(index, 'condition', newName.trim());
+                    render();
+                } else {
+                    render();
+                }
+            } else if (value === '__MANAGE__') {
+                openConditionModal();
+                render();
+            } else {
+                updateOrder(index, 'condition', value);
+            }
+        };
+
+        window.openConditionModal = function () {
+            const listBody = document.getElementById('conditionListBody');
+            listBody.innerHTML = '';
+
+            conditions.forEach(c => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${c}</td>
+                    <td class="text-center" style="white-space: nowrap;">
+                        <button onclick="editCondition('${c}')" style="margin-right: 5px; background: none; border: none; font-size: 16px; cursor: pointer;" title="Edit">✏️</button>
+                        <button onclick="removeCondition('${c}')" style="color: red; border: none; background: none; cursor: pointer; font-size: 16px;" title="Delete">🗑️</button>
+                    </td>
+                `;
+                listBody.appendChild(row);
+            });
+            document.getElementById('conditionModal').style.display = 'flex';
+        };
+
+        window.closeConditionModal = function () {
+            document.getElementById('conditionModal').style.display = 'none';
+        };
+
+        window.addConditionFromModal = function () {
+            const input = document.getElementById('newConditionInput');
+            const name = input.value.trim();
+            if (name) {
+                if (!conditions.includes(name)) {
+                    conditions.push(name);
+                    conditions.sort();
+                    saveConditions();
+                    openConditionModal();
+                    render();
+                } else {
+                    alert('Condition already exists!');
+                }
+                input.value = '';
+            }
+        };
+
+        window.removeCondition = function (name) {
+            if (confirm(`Delete '${name}'?`)) {
+                conditions = conditions.filter(c => c !== name);
+                saveConditions();
+                openConditionModal();
+                render();
+            }
+        };
+
+        window.editCondition = function (oldName) {
+            const newName = prompt("Rename '" + oldName + "' to:", oldName);
+            if (newName && newName.trim() !== "" && newName !== oldName) {
+                const normalizedNewName = newName.trim();
+
+                if (conditions.includes(normalizedNewName)) {
+                    alert("'" + normalizedNewName + "' already exists.");
+                    return;
+                }
+
+                const index = conditions.indexOf(oldName);
+                if (index !== -1) {
+                    conditions[index] = normalizedNewName;
+                    conditions.sort();
+                    saveConditions();
+                }
+
+                let updatedCount = 0;
+                orders.forEach(o => {
+                    if (o.condition === oldName) {
+                        o.condition = normalizedNewName;
+                        updatedCount++;
+                    }
+                });
+
+                if (updatedCount > 0) saveOrders();
+
+                openConditionModal();
+                render();
+            }
+        };
+
+        // Close modal on outside click
+        document.getElementById('skuModal').addEventListener('click', function (e) {
+            if (e.target === this) closeSkuModal();
+        });
+        document.getElementById('returnTypeModal').addEventListener('click', function (e) {
+            if (e.target === this) closeReturnTypeModal();
+        });
+        document.getElementById('conditionModal').addEventListener('click', function (e) {
+            if (e.target === this) closeConditionModal();
+        });
+
+        // Pagination State
+        // Auto-load last page from storage
+        let currentPage = parseInt(localStorage.getItem('currentPage_' + currentUser.email)) || 1;
+        const rowsPerPage = 20; // Reduced to 20 for better scrolling performance
+
+        // Cache for options HTML to avoid re-generating it for every row
+        let cachedPlatformOptions = '';
+        let cachedSkuOptions = '';
+        let cachedReturnTypeOptions = '';
+        let cachedConditionOptions = '';
+
+        function generateOptionsHTML(list) {
+            let options = `<option value="">Select</option>`;
+            // Use simple string concatenation or array join for speed
+            options += list.map(item => `<option value="${item}">${item}</option>`).join('');
+            options += `<option value="__NEW__" style="font-weight: bold; color: var(--primary);">+ Add New...</option>`;
+            options += `<option value="__MANAGE__" style="font-weight: bold;">⚙️ Manage List...</option>`;
+            return options;
+        }
+
+        function render() {
+            // Ensure data is loaded
+            if (platforms.length === 0) loadPlatforms();
+            if (skus.length === 0) loadSkus();
+            if (returnTypes.length === 0) loadReturnTypes();
+            if (conditions.length === 0) loadConditions();
+
+            if (orders.length === 0) {
+                tableBody.innerHTML = '';
+                emptyState.style.display = 'block';
+                updatePaginationControls();
+                return;
+            }
+
+            emptyState.style.display = 'none';
+
+            // Pre-generate options HTML once
+            cachedPlatformOptions = generateOptionsHTML(platforms);
+            cachedSkuOptions = generateOptionsHTML(skus);
+            cachedReturnTypeOptions = generateOptionsHTML(returnTypes);
+            cachedConditionOptions = generateOptionsHTML(conditions);
+
+            // Calculate range
+            const totalPages = Math.ceil(orders.length / rowsPerPage) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+
+            // Save current page
+            localStorage.setItem('currentPage_' + currentUser.email, currentPage);
+
+            const start = (currentPage - 1) * rowsPerPage;
+            const end = start + rowsPerPage;
+            const pageOrders = orders.slice(start, end);
+
+            // Render only the current page's orders
+            tableBody.innerHTML = pageOrders.map((order, i) => createRowHTML(order, start + i)).join('');
+
+            updatePaginationControls();
+        }
+
+        // Helper to render a lightweight cell that swaps to a heavy select on click
+        function createLightweightSelectHTML(type, value, index, optionsHTML) {
+            // value might be empty
+            const displayValue = value || '<span style="color: #ccc;">Select</span>';
+            // We store the options HTML in a data attribute or global map to load it only on click?
+            // Storing in data attribute might be heavy if the string is huge.
+            // Better: Just use the cached global variables (cachedSkuOptions etc) in the onclick handler.
+
+            // We'll give it a special class and onclick handler
+            return `
+                <div class="lightweight-select" 
+                     onclick="activateSelect(this, '${type}', ${index})"
+                     style="cursor: pointer; padding: 5px; min-height: 20px; border: 1px solid transparent; border-radius: 4px;">
+                    ${displayValue}
+                </div>
+            `;
+        }
+
+        // Global handler to activate the select
+        window.activateSelect = function (element, type, index) {
+            const currentText = element.textContent.trim();
+            // Map text to value? Ideally we should know the value. 
+            // The display text is the value for Platform/SKU strings.
+            const currentValue = currentText === 'Select' ? '' : currentText;
+
+            let options = '';
+            let changeHandler = '';
+
+            if (type === 'platform') {
+                options = cachedPlatformOptions;
+                changeHandler = `handlePlatformChange(this, ${index})`;
+            } else if (type === 'sku') {
+                options = cachedSkuOptions;
+                changeHandler = `handleSkuChange(this, ${index})`;
+            } else if (type === 'returnType') {
+                options = cachedReturnTypeOptions;
+                changeHandler = `handleReturnTypeChange(this, ${index})`;
+            } else if (type === 'condition') {
+                options = cachedConditionOptions;
+                changeHandler = `handleConditionChange(this, ${index})`;
+            }
+
+            // Create the select element
+            const select = document.createElement('select');
+            select.className = 'editable-cell';
+            select.innerHTML = options;
+            select.value = currentValue;
+
+            // Set handler
+            select.setAttribute('onchange', changeHandler);
+
+            // Handle blur to revert if no change? 
+            // For now, let's keep it as select to allow changing. 
+            // If user clicks away without changing, it stays a select? 
+            // Better to revert on blur if possible, but the 'onchange' handles value updates.
+            // Let's simple replace the div with this select.
+
+            select.onblur = function () {
+                // If the user clicks away, ideally we turn it back to a div, 
+                // UNLESS the modal opened (which blurs the select).
+                // Dealing with modals makes 'onblur' tricky. 
+                // Let's NOT revert on blur for now to be safe, or just leave it.
+                // The page re-renders on change anyway.
+                // If they don't change and click away, it stays open. That's fine for now, better than hanging.
+            };
+
+            element.replaceWith(select);
+            select.focus();
+        };
+
+        function createRowHTML(order, index) {
+            // Calculate ISO date for the hidden pickers
+            const isoOrderDate = parseDate(order.orderDate || '');
+            const isoShipDate = parseDate(order.shipDate || '');
+            const isoReturnDate = parseDate(order.returnDate || '');
+
+            return `
+                <tr data-index="${index}">
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 5px;">
+                            <input type="text" class="editable-cell" value="${order.orderDate || ''}" onchange="updateOrder(${index}, 'orderDate', this.value)" placeholder="DD-MM-YYYY" style="min-width: 100px;">
+                            <div style="position: relative; width: 24px; height: 24px; cursor: pointer;" title="Open Calendar" onclick="this.querySelector('input[type=date]').showPicker()">
+                                <span style="font-size: 18px; line-height: 24px;">📅</span>
+                                <input type="date" 
+                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10;" 
+                                    value="${isoOrderDate}"
+                                    onchange="syncDateFromPicker(this, ${index}, 'orderDate')">
+                            </div>
+                        </div>
+                    </td>
+                    <td><input type="text" class="editable-cell" value="${order.orderNumber || ''}" onchange="updateOrder(${index}, 'orderNumber', this.value)" placeholder="ORD-..."></td>
+                    <td><input type="text" class="editable-cell" value="${order.packingNumber || ''}" onchange="updateOrder(${index}, 'packingNumber', this.value)" placeholder="PKG-..."></td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 5px;">
+                            <input type="text" class="editable-cell" value="${order.shipDate || ''}" onchange="updateOrder(${index}, 'shipDate', this.value)" placeholder="DD-MM-YYYY" style="min-width: 100px;">
+                            <div style="position: relative; width: 24px; height: 24px; cursor: pointer;" title="Open Calendar" onclick="this.querySelector('input[type=date]').showPicker()">
+                                <span style="font-size: 18px; line-height: 24px;">📅</span>
+                                <input type="date" 
+                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10;" 
+                                    value="${isoShipDate}"
+                                    onchange="syncDateFromPicker(this, ${index}, 'shipDate')">
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        ${createLightweightSelectHTML('platform', order.platform, index)}
+                    </td>
+                    <td>
+                        ${createLightweightSelectHTML('sku', order.sku, index)}
+                    </td>
+                    <td><input type="number" class="editable-cell" value="${order.amount || ''}" onchange="updateOrder(${index}, 'amount', this.value)" placeholder="0.00"></td>
+                    <td><input type="text" class="editable-cell" value="${order.trackingNumber || ''}" onchange="updateOrder(${index}, 'trackingNumber', this.value)" placeholder="TRK..."></td>
+                    
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 5px;">
+                            <input type="text" class="editable-cell" value="${order.returnDate || ''}" onchange="updateOrder(${index}, 'returnDate', this.value)" placeholder="DD-MM-YYYY" style="min-width: 100px;">
+                            <div style="position: relative; width: 24px; height: 24px; cursor: pointer;" title="Open Calendar" onclick="this.querySelector('input[type=date]').showPicker()">
+                                <span style="font-size: 18px; line-height: 24px;">📅</span>
+                                <input type="date" 
+                                    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10;" 
+                                    value="${isoReturnDate}"
+                                    onchange="syncDateFromPicker(this, ${index}, 'returnDate')">
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        ${createLightweightSelectHTML('returnType', order.returnType, index)}
+                    </td>
+                    <td><input type="text" class="editable-cell" value="${order.returnTrackingNumber || ''}" onchange="updateOrder(${index}, 'returnTrackingNumber', this.value)" placeholder="Ret. TRK"></td>
+                    <td>
+                        ${createLightweightSelectHTML('condition', order.condition, index)}
+                    </td>
+                    <td><input type="number" class="editable-cell" value="${order.shippingCharge || ''}" onchange="updateOrder(${index}, 'shippingCharge', this.value)" placeholder="0.00"></td>
+                    <td><input type="number" class="editable-cell" value="${order.commission || ''}" onchange="updateOrder(${index}, 'commission', this.value)" placeholder="0.00"></td>
+                    <td><input type="number" class="editable-cell" value="${order.paymentReceived || ''}" onchange="updateOrder(${index}, 'paymentReceived', this.value)" placeholder="0.00"></td>
+                    <td><input type="text" class="editable-cell" value="${order.claimStatus || ''}" onchange="updateOrder(${index}, 'claimStatus', this.value)" placeholder="Status"></td>
+                    <td><input type="text" class="editable-cell" value="${order.invoiceNumber || ''}" onchange="updateOrder(${index}, 'invoiceNumber', this.value)" placeholder="Inv No."></td>
+                    <td class="text-center">
+                        <button onclick="deleteOrder(${index})" style="background: none; border: none; color: #ef4444; cursor: pointer; padding: 0.25rem;">
+                            ✕
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }
+
+        function updatePaginationControls() {
+            const totalPages = Math.ceil(orders.length / rowsPerPage) || 1;
+            const paginationDiv = document.getElementById('paginationControls');
+
+            // Create controls if they don't exist
+            if (!paginationDiv) {
+                const div = document.createElement('div');
+                div.id = 'paginationControls';
+                div.style.padding = '1rem';
+                div.style.display = 'flex';
+                div.style.justifyContent = 'space-between';
+                div.style.alignItems = 'center';
+                div.style.background = 'var(--bg-card)';
+                div.style.borderTop = '1px solid var(--border)';
+                document.querySelector('.table-container').appendChild(div);
+            }
+
+            const div = document.getElementById('paginationControls');
+            div.innerHTML = `
+                <div class="text-muted">
+                    Showing ${(currentPage - 1) * rowsPerPage + 1} to ${Math.min(currentPage * rowsPerPage, orders.length)} of ${orders.length} orders
+                </div>
+                <div style="display: flex; gap: 0.5rem; align-items: center;">
+                    <button onclick="prevPage()" class="btn btn-glass" ${currentPage === 1 ? 'disabled' : ''} style="padding: 0.5rem 1rem;">Previous</button>
+                    
+                    <div style="display: flex; align-items: center; gap: 5px;">
+                        <span>Page</span>
+                        <input type="number" value="${currentPage}" min="1" max="${totalPages}" 
+                               style="width: 60px; text-align: center; padding: 4px; border: 1px solid var(--border); border-radius: 4px;"
+                               onchange="goToPage(this.value)">
+                        <span>of ${totalPages}</span>
+                    </div>
+
+                    <button onclick="nextPage()" class="btn btn-glass" ${currentPage === totalPages ? 'disabled' : ''} style="padding: 0.5rem 1rem;">Next</button>
+                </div>
+            `;
+        }
+
+        function nextPage() {
+            const totalPages = Math.ceil(orders.length / rowsPerPage) || 1;
+            if (currentPage < totalPages) {
+                currentPage++;
+                render();
+            }
+        }
+
+        function prevPage() {
+            if (currentPage > 1) {
+                currentPage--;
+                render();
+            }
+        }
+
+        function goToPage(pageNum) {
+            const totalPages = Math.ceil(orders.length / rowsPerPage) || 1;
+            let page = parseInt(pageNum);
+            if (isNaN(page)) page = 1;
+            if (page < 1) page = 1;
+            if (page > totalPages) page = totalPages;
+
+            currentPage = page;
+            render();
+        }
+
+        function addResultRow() {
+            const newOrder = {
+                orderDate: '', // Default to empty
+                orderNumber: '',
+                packingNumber: '',
+                shipDate: '',
+                platform: '',
+                sku: '',
+                amount: '',
+                trackingNumber: '',
+                returnDate: '',
+                returnType: '',
+                returnTrackingNumber: '',
+                condition: '',
+                shippingCharge: '',
+                commission: '',
+                paymentReceived: '',
+                claimStatus: '',
+                invoiceNumber: ''
+            };
+            orders.push(newOrder);
+            saveOrders();
+
+            // Go to last page to see new entry
+            currentPage = Math.ceil(orders.length / rowsPerPage);
+            render();
+
+            // Slight delay to allow render, then scroll to bottom
+            setTimeout(() => {
+                const rows = document.querySelectorAll('#tableBody tr');
+                if (rows.length > 0) rows[rows.length - 1].scrollIntoView({ behavior: 'smooth' });
+            }, 50);
+        }
+
+        function addBulkRows(count) {
+            const baseOrder = {
+                orderDate: '', // Default to empty
+                orderNumber: '',
+                packingNumber: '',
+                shipDate: '',
+                platform: '',
+                sku: '',
+                amount: '',
+                trackingNumber: '',
+                returnDate: '',
+                returnType: '',
+                returnTrackingNumber: '',
+                condition: '',
+                shippingCharge: '',
+                commission: '',
+                paymentReceived: '',
+                claimStatus: '',
+                invoiceNumber: ''
+            };
+
+            // Create a large array of new orders
+            const newOrders = Array(count).fill(null).map(() => ({ ...baseOrder }));
+
+            // Add to main array
+            orders.push(...newOrders);
+
+            saveOrders();
+
+            // Go to last page
+            currentPage = Math.ceil(orders.length / rowsPerPage);
+            render();
+        }
+
+        // Helper to sync date from hidden picker to display input for Reports
+        window.syncReportDate = function (picker, displayId) {
+            const isoDate = picker.value; // YYYY-MM-DD
+            if (isoDate) {
+                const parts = isoDate.split('-');
+                const formattedDate = `${parts[2]}-${parts[1]}-${parts[0]}`; // DD-MM-YYYY
+                document.getElementById(displayId).value = formattedDate;
+            } else {
+                document.getElementById(displayId).value = '';
+            }
+        };
+
+        window.updateOrder = function (index, field, value) {
+            orders[index][field] = value;
+            saveOrders();
+        };
+
+        // Handle Date Picker Change
+        window.syncDateFromPicker = function (picker, index, field) {
+            const isoDate = picker.value; // YYYY-MM-DD
+            if (isoDate) {
+                const parts = isoDate.split('-');
+                const formattedDate = `${parts[2]}-${parts[1]}-${parts[0]}`; // DD-MM-YYYY
+                updateOrder(index, field, formattedDate);
+                render(); // Re-render to update the text field
+            }
+        };
+
+        window.deleteOrder = function (index) {
+            if (confirm('Are you sure you want to delete this row?')) {
+                orders.splice(index, 1);
+                saveOrders();
+                render();
+            }
+        };
+
+        window.logout = function () {
+            localStorage.removeItem('currentUser');
+            window.location.href = 'index.html';
+        };
+
+        window.exportToCSV = function () {
+            if (orders.length === 0) return alert('No data to export');
+
+            const headers = [
+                'Order Date', 'Order Number', 'Packing Number', 'Ship Date', 'Platform', 'SKU', 'Order Amount',
+                'Tracking Number', 'Return Date', 'Return Type', 'Return Tracking', 'Condition',
+                'Shipping Charge', 'Commission', 'Payment Received', 'Claim Status', 'Invoice Number'
+            ];
+            const keys = [
+                'orderDate', 'orderNumber', 'packingNumber', 'shipDate', 'platform', 'sku', 'amount',
+                'trackingNumber', 'returnDate', 'returnType', 'returnTrackingNumber', 'condition',
+                'shippingCharge', 'commission', 'paymentReceived', 'claimStatus', 'invoiceNumber'
+            ];
+
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += headers.join(",") + "\r\n";
+
+            orders.forEach(order => {
+                const row = keys.map(k => order[k]).join(",");
+                csvContent += row + "\r\n";
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "orders_export.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        window.generateReport = function () {
+            const startDate = document.getElementById('reportStart').value;
+            const endDate = document.getElementById('reportEnd').value;
+
+            if (!startDate || !endDate) {
+                alert('Please select both Start and End dates.');
+                return;
+            }
+
+            // Filter Orders
+            const filtered = orders.filter(o => {
+                if (!o.orderDate) return false;
+                const rowDate = parseDate(o.orderDate);
+                // Ensure valid dates
+                if (!rowDate || rowDate.length !== 10) return false;
+                return rowDate >= startDate && rowDate <= endDate;
+            });
+
+            if (filtered.length === 0) {
+                document.getElementById('reportResults').innerHTML = '<p class="text-center text-muted">No orders found in this date range.</p>';
+                return;
+            }
+
+            // Get Unique Lists
+            const platforms = [...new Set(filtered.map(o => (o.platform || 'Other').trim()))].sort();
+            const skus = [...new Set(filtered.map(o => (o.sku || 'Unknown').trim()))].sort();
+
+            // Calculate Totals per Platform for the Footer
+            const platformTotals = {};
+            platforms.forEach(p => platformTotals[p] = 0);
+            let grandTotalAll = 0;
+
+            const colSpan = platforms.length + 2;
+
+            let html = '<table class="excel-table" style="border: 1px solid var(--border);">';
+
+            // Header 1
+            html += `<thead>
+                        <tr>
+                            <th colspan="${colSpan}" style="background: #FEF0CB; color: black; font-weight: bold; border-bottom: 2px solid var(--border); text-align: left; font-size: 1.1em;">TOTAL SALES SKU</th>
+                        </tr>
+                        <tr>
+                            <th style="background: #4472C4; color: white; border: 1px solid rgba(255,255,255,0.1);">COUNTA of SKU PLATFORM <br/> SKU</th>`;
+
+            // Platforms Headers
+            platforms.forEach(p => {
+                html += `<th style="background: #4472C4; color: white; border: 1px solid rgba(255,255,255,0.1);">${p}</th>`;
+            });
+
+            // Grand Total Header
+            html += '<th style="background: #4472C4; color: white; border: 1px solid rgba(255,255,255,0.1);">Grand Total</th></tr></thead><tbody>';
+
+            // Data Rows (SKU)
+            skus.forEach(sku => {
+                html += `<tr><td style="font-weight: 500; border: 1px solid var(--border);">${sku}</td>`;
+                let rowTotal = 0;
+
+                platforms.forEach(p => {
+                    const count = filtered.filter(o =>
+                        (o.sku || 'Unknown').trim() === sku &&
+                        (o.platform || 'Other').trim() === p
+                    ).length;
+
+                    rowTotal += count;
+                    platformTotals[p] += count; // Accumulate for footer
+
+                    html += `<td class="text-center" style="border: 1px solid var(--border);">${count > 0 ? count : ''}</td>`;
+                });
+
+                grandTotalAll += rowTotal;
+                html += `<td style="font-weight: 600; text-align: center; border: 1px solid var(--border);">${rowTotal}</td></tr>`;
+            });
+
+            // Footer Row (Total)
+            html += `<tr style="border-top: 3px solid var(--text-main); font-weight: bold; background: rgba(255,255,255,0.05);">
+                        <td style="color: var(--primary); border: 1px solid var(--border);">Total</td>`;
+
+            platforms.forEach(p => {
+                html += `<td class="text-center" style="border: 1px solid var(--border); color: white;">${platformTotals[p]}</td>`;
+            });
+
+            html += `<td class="text-center" style="border: 1px solid var(--border); color: white;">${grandTotalAll}</td></tr>`;
+            html += '</tbody></table>';
+
+            document.getElementById('reportResults').innerHTML = html;
+        };
+
+        window.generatePendingReport = function () {
+            const startDate = document.getElementById('pendingStart').value;
+            const endDate = document.getElementById('pendingEnd').value;
+
+            if (!startDate || !endDate) {
+                alert('Please select both Start and End dates.');
+                return;
+            }
+
+            // Filter Orders: Only those within date range AND (shipDate is empty or null)
+            const filtered = orders.filter(o => {
+                if (!o.orderDate) return false;
+                const rowDate = parseDate(o.orderDate);
+                // Pending logic: Ship date is falsy (empty/null)
+                const isPending = !o.shipDate || o.shipDate.trim() === '';
+                return rowDate >= startDate && rowDate <= endDate && isPending;
+            });
+
+            if (filtered.length === 0) {
+                document.getElementById('pendingResults').innerHTML = '<p class="text-center text-muted">No pending orders found in this date range.</p>';
+                return;
+            }
+
+            // Get Unique Lists
+            const platforms = [...new Set(filtered.map(o => (o.platform || 'Other').trim()))].sort();
+            const skus = [...new Set(filtered.map(o => (o.sku || 'Unknown').trim()))].sort();
+
+            // Calculate Totals per Platform for the Footer
+            const platformTotals = {};
+            platforms.forEach(p => platformTotals[p] = 0);
+            let grandTotalAll = 0;
+
+            const colSpan = platforms.length + 2;
+
+            let html = '<table class="excel-table" style="border: 1px solid var(--border);">';
+
+            // Header 1
+            html += `<thead>
+                        <tr>
+                            <th colspan="${colSpan}" style="background: #FEF0CB; color: black; font-weight: bold; border-bottom: 2px solid var(--border); text-align: left; font-size: 1.1em;">PENDING ORDERS SKU</th>
+                        </tr>
+                        <tr>
+                            <th style="background: #4472C4; color: white; border: 1px solid rgba(255,255,255,0.1);">COUNTA of SKU PLATFORM <br/> SKU</th>`;
+
+            // Platforms Headers
+            platforms.forEach(p => {
+                html += `<th style="background: #4472C4; color: white; border: 1px solid rgba(255,255,255,0.1);">${p}</th>`;
+            });
+
+            // Grand Total Header
+            html += '<th style="background: #4472C4; color: white; border: 1px solid rgba(255,255,255,0.1);">Grand Total</th></tr></thead><tbody>';
+
+            // Data Rows (SKU)
+            skus.forEach(sku => {
+                html += `<tr><td style="font-weight: 500; border: 1px solid var(--border);">${sku}</td>`;
+                let rowTotal = 0;
+
+                platforms.forEach(p => {
+                    const count = filtered.filter(o =>
+                        (o.sku || 'Unknown').trim() === sku &&
+                        (o.platform || 'Other').trim() === p
+                    ).length;
+
+                    rowTotal += count;
+                    platformTotals[p] += count; // Accumulate for footer
+
+                    html += `<td class="text-center" style="border: 1px solid var(--border);">${count > 0 ? count : ''}</td>`;
+                });
+
+                grandTotalAll += rowTotal;
+                html += `<td style="font-weight: 600; text-align: center; border: 1px solid var(--border);">${rowTotal}</td></tr>`;
+            });
+
+            // Footer Row (Total)
+            html += `<tr style="border-top: 3px solid var(--text-main); font-weight: bold; background: rgba(255,255,255,0.05);">
+                        <td style="color: var(--primary); border: 1px solid var(--border);">Total</td>`;
+
+            platforms.forEach(p => {
+                html += `<td class="text-center" style="border: 1px solid var(--border); color: white;">${platformTotals[p]}</td>`;
+            });
+
+            html += `<td class="text-center" style="border: 1px solid var(--border); color: white;">${grandTotalAll}</td></tr>`;
+            html += '</tbody></table>';
+
+            document.getElementById('pendingResults').innerHTML = html;
+
+            // --- APPEND DATE WISE TABLE BELOW ---
+
+            // Get Dates
+            const rawDates = [...new Set(filtered.map(o => o.orderDate))];
+            const dateObjs = rawDates.map(d => ({ raw: d, parsed: parseDate(d) }));
+            dateObjs.sort((a, b) => a.parsed.localeCompare(b.parsed));
+            const distinctDates = dateObjs.map(d => d.raw);
+
+            // Calculate Totals for Date Wise
+            const datePlatformTotals = {};
+            platforms.forEach(p => datePlatformTotals[p] = 0);
+            let dateGrandTotalAll = 0;
+
+            let dateHtml = '<div style="margin-top: 3rem;">'; // Spacer
+            dateHtml += '<table class="excel-table" style="border: 1px solid var(--border);">';
+
+            // Header for Date Wise
+            const dateColSpan = platforms.length + 2;
+            dateHtml += `<thead>
+                        <tr>
+                            <th colspan="${dateColSpan}" style="background: #FEF0CB; color: black; font-weight: bold; border-bottom: 2px solid var(--border); text-align: left; font-size: 1.1em;">PENDING ORDERS DATE WISE</th>
+                        </tr>
+                        <tr>
+                            <th style="background: #4472C4; color: white; border: 1px solid rgba(255,255,255,0.1);">Date / Platform</th>`;
+
+            platforms.forEach(p => {
+                dateHtml += `<th style="background: #4472C4; color: white; border: 1px solid rgba(255,255,255,0.1);">${p}</th>`;
+            });
+
+            dateHtml += '<th style="background: #4472C4; color: white; border: 1px solid rgba(255,255,255,0.1);">Grand Total</th></tr></thead><tbody>';
+
+            // Rows (Dates)
+            distinctDates.forEach(date => {
+                dateHtml += `<tr><td style="font-weight: 500; border: 1px solid var(--border); white-space: nowrap;">${date}</td>`;
+                let rowTotal = 0;
+
+                platforms.forEach(p => {
+                    const count = filtered.filter(o =>
+                        o.orderDate === date &&
+                        (o.platform || 'Other').trim() === p
+                    ).length;
+
+                    rowTotal += count;
+                    datePlatformTotals[p] += count;
+
+                    dateHtml += `<td class="text-center" style="border: 1px solid var(--border);">${count > 0 ? count : ''}</td>`;
+                });
+
+                dateGrandTotalAll += rowTotal;
+                dateHtml += `<td style="font-weight: 600; text-align: center; border: 1px solid var(--border);">${rowTotal}</td></tr>`;
+            });
+
+            // Footer (Total)
+            dateHtml += `<tr style="border-top: 3px solid var(--text-main); font-weight: bold; background: rgba(255,255,255,0.05);">
+                        <td style="color: var(--primary); border: 1px solid var(--border);">Total</td>`;
+
+            platforms.forEach(p => {
+                dateHtml += `<td class="text-center" style="border: 1px solid var(--border); color: white;">${datePlatformTotals[p]}</td>`;
+            });
+
+            dateHtml += `<td class="text-center" style="border: 1px solid var(--border); color: white;">${dateGrandTotalAll}</td></tr>`;
+            dateHtml += '</tbody></table></div>';
+
+            // Append to existing HTML
+            document.getElementById('pendingResults').innerHTML = html + dateHtml;
+        };
+
+        // Utility to parse DD-MM-YYYY to YYYY-MM-DD for comparison
+        function parseDate(dateStr) {
+            if (!dateStr) return '';
+            const parts = dateStr.split('-');
+            if (parts.length === 3) {
+                return `${parts[2]}-${parts[1]}-${parts[0]}`;
+            }
+            return '';
+        }
+
+        window.generateShippingReport = function () {
+            const startDate = document.getElementById('shippingStart').value;
+            const endDate = document.getElementById('shippingEnd').value;
+
+            if (!startDate || !endDate) {
+                alert('Please select both Start and End dates.');
+                return;
+            }
+
+            // FILTER BY SHIP DATE
+            const filtered = orders.filter(o => {
+                if (!o.shipDate) return false;
+                const rowDate = parseDate(o.shipDate);
+                // Only include if shipDate is within range
+                return rowDate >= startDate && rowDate <= endDate;
+            });
+
+            if (filtered.length === 0) {
+                document.getElementById('shippingResults').innerHTML = '<p class="text-center text-muted">No shipped orders found in this date range.</p>';
+                return;
+            }
+
+            // Get Unique Lists
+            const platforms = [...new Set(filtered.map(o => (o.platform || 'Other').trim()))].sort();
+            const skus = [...new Set(filtered.map(o => (o.sku || 'Unknown').trim()))].sort();
+
+            // Calculate Totals per Platform for the Footer
+            const platformTotals = {};
+            platforms.forEach(p => platformTotals[p] = 0);
+            let grandTotalAll = 0;
+
+            const colSpan = platforms.length + 2;
+
+            let html = '<table class="excel-table" style="border: 1px solid var(--border);">';
+
+            // Header 1
+            html += `<thead>
+                        <tr>
+                            <th colspan="${colSpan}" style="background: #FEF0CB; color: black; font-weight: bold; border-bottom: 2px solid var(--border); text-align: left; font-size: 1.1em;">SHIPPING REPORT SKU</th>
+                        </tr>
+                        <tr>
+                            <th style="background: #4472C4; color: white; border: 1px solid rgba(255,255,255,0.1);">COUNTA of SKU PLATFORM <br/> SKU</th>`;
+
+            // Platforms Headers
+            platforms.forEach(p => {
+                html += `<th style="background: #4472C4; color: white; border: 1px solid rgba(255,255,255,0.1);">${p}</th>`;
+            });
+
+            // Grand Total Header
+            html += '<th style="background: #4472C4; color: white; border: 1px solid rgba(255,255,255,0.1);">Grand Total</th></tr></thead><tbody>';
+
+            // Data Rows (SKU)
+            skus.forEach(sku => {
+                html += `<tr><td style="font-weight: 500; border: 1px solid var(--border);">${sku}</td>`;
+                let rowTotal = 0;
+
+                platforms.forEach(p => {
+                    const count = filtered.filter(o =>
+                        (o.sku || 'Unknown').trim() === sku &&
+                        (o.platform || 'Other').trim() === p
+                    ).length;
+
+                    rowTotal += count;
+                    platformTotals[p] += count; // Accumulate for footer
+
+                    html += `<td class="text-center" style="border: 1px solid var(--border);">${count > 0 ? count : ''}</td>`;
+                });
+
+                grandTotalAll += rowTotal;
+                html += `<td style="font-weight: 600; text-align: center; border: 1px solid var(--border);">${rowTotal}</td></tr>`;
+            });
+
+            // Footer Row (Total)
+            html += `<tr style="border-top: 3px solid var(--text-main); font-weight: bold; background: rgba(255,255,255,0.05);">
+                        <td style="color: var(--primary); border: 1px solid var(--border);">Total</td>`;
+
+            platforms.forEach(p => {
+                html += `<td class="text-center" style="border: 1px solid var(--border); color: white;">${platformTotals[p]}</td>`;
+            });
+
+            html += `<td class="text-center" style="border: 1px solid var(--border); color: white;">${grandTotalAll}</td></tr>`;
+            html += '</tbody></table>';
+
+            document.getElementById('shippingResults').innerHTML = html;
+        };
+
+        window.generateReturnTypeReport = function () {
+            const startDate = document.getElementById('returnTypeStart').value;
+            const endDate = document.getElementById('returnTypeEnd').value;
+
+            if (!startDate || !endDate) {
+                alert('Please select both Start and End dates.');
+                return;
+            }
+
+            // FILTER BY ORDER DATE (Analyze returns for orders placed in this range)
+            const filtered = orders.filter(o => {
+                if (!o.orderDate) return false; // Must have order date
+                const rowDate = parseDate(o.orderDate);
+                // Ensure valid dates and that Return Type is present (optional: allow all and show 'Unknown'?)
+                // User said "value return type", implying we want to see the distribution.
+                // We'll filter for date range, and then pivot whatever return types exist.
+                // If we strictly want ONLY items with returnType, we can add o.returnType check.
+                // But usually better to see 'Unknown' or filter later.
+                // For now, let's include all orders in range that HAVE a return type set? 
+                // Or just show all? The user specifically wants "Return Type Report". 
+                // If an order has NO return type, it shouldn't be in this report.
+                if (!o.returnType) return false;
+
+                return rowDate >= startDate && rowDate <= endDate;
+            });
+
+            if (filtered.length === 0) {
+                document.getElementById('returnTypeResults').innerHTML = '<p class="text-center text-muted">No returns found for orders in this date range.</p>';
+                return;
+            }
+
+            // Get Unique Lists (Rows: Platform, Columns: Return Type)
+            const platforms = [...new Set(filtered.map(o => (o.platform || 'Other').trim()))].sort();
+            const returnTypes = [...new Set(filtered.map(o => (o.returnType || 'Unknown').trim()))].sort();
+
+            // Calculate Totals per Return Type for the Footer
+            const typeTotals = {};
+            returnTypes.forEach(t => typeTotals[t] = 0);
+            let grandTotalAll = 0;
+
+            const colSpan = returnTypes.length + 2;
+
+            let html = '<table class="excel-table" style="border: 1px solid var(--border);">';
+
+            // Header 1
+            html += `<thead>
+                        <tr>
+                            <th colspan="${colSpan}" style="background: #FEF0CB; color: black; font-weight: bold; border-bottom: 2px solid var(--border); text-align: left; font-size: 1.1em;">RETURN TYPE REPORT</th>
+                        </tr>
+                        <tr>
+                            <th style="background: #4472C4; color: white; border: 1px solid rgba(255,255,255,0.1);">COUNTA of Return Type <br/> Platform</th>`;
+
+            // Return Type Headers
+            returnTypes.forEach(t => {
+                html += `<th style="background: #4472C4; color: white; border: 1px solid rgba(255,255,255,0.1);">${t}</th>`;
+            });
+
+            // Grand Total Header
+            html += '<th style="background: #4472C4; color: white; border: 1px solid rgba(255,255,255,0.1);">Grand Total</th></tr></thead><tbody>';
+
+            // Data Rows (Platform)
+            platforms.forEach(platform => {
+                html += `<tr><td style="font-weight: 500; border: 1px solid var(--border);">${platform}</td>`;
+                let rowTotal = 0;
+
+                returnTypes.forEach(type => {
+                    const count = filtered.filter(o =>
+                        (o.platform || 'Other').trim() === platform &&
+                        (o.returnType || 'Unknown').trim() === type
+                    ).length;
+
+                    rowTotal += count;
+                    typeTotals[type] += count; // Accumulate for footer
+
+                    html += `<td class="text-center" style="border: 1px solid var(--border);">${count > 0 ? count : ''}</td>`;
+                });
+
+                grandTotalAll += rowTotal;
+                html += `<td style="font-weight: 600; text-align: center; border: 1px solid var(--border);">${rowTotal}</td></tr>`;
+            });
+
+            // Footer Row (Total)
+            html += `<tr style="border-top: 3px solid var(--text-main); font-weight: bold; background: rgba(255,255,255,0.05);">
+                        <td style="color: var(--primary); border: 1px solid var(--border);">Total</td>`;
+
+            returnTypes.forEach(t => {
+                html += `<td class="text-center" style="border: 1px solid var(--border); color: white;">${typeTotals[t]}</td>`;
+            });
+
+            html += `<td class="text-center" style="border: 1px solid var(--border); color: white;">${grandTotalAll}</td></tr>`;
+            html += '</tbody></table>';
+
+            document.getElementById('returnTypeResults').innerHTML = html;
+        };
+
+        window.generateReturnConditionReport = function () {
+            const startDate = document.getElementById('returnConditionStart').value;
+            const endDate = document.getElementById('returnConditionEnd').value;
+
+            if (!startDate || !endDate) {
+                alert('Please select both Start and End dates.');
+                return;
+            }
+
+            // FILTER BY ORDER DATE
+            const filtered = orders.filter(o => {
+                if (!o.orderDate) return false;
+                const rowDate = parseDate(o.orderDate);
+
+                if (!o.condition) return false; // Filter strictly for items with a condition
+
+                return rowDate >= startDate && rowDate <= endDate;
+            });
+
+            if (filtered.length === 0) {
+                document.getElementById('returnConditionResults').innerHTML = '<p class="text-center text-muted">No returned items found for orders in this date range.</p>';
+                return;
+            }
+
+            // Get Unique Lists (Rows: Platform, Columns: Condition)
+            const platforms = [...new Set(filtered.map(o => (o.platform || 'Other').trim()))].sort();
+            const conditions = [...new Set(filtered.map(o => (o.condition || 'Unknown').trim()))].sort();
+
+            // Calculate Totals per Condition for the Footer
+            const conditionTotals = {};
+            conditions.forEach(c => conditionTotals[c] = 0);
+            let grandTotalAll = 0;
+
+            const colSpan = conditions.length + 2;
+
+            let html = '<table class="excel-table" style="border: 1px solid var(--border);">';
+
+            // Header 1
+            html += `<thead>
+                        <tr>
+                            <th colspan="${colSpan}" style="background: #FEF0CB; color: black; font-weight: bold; border-bottom: 2px solid var(--border); text-align: left; font-size: 1.1em;">RETURN CONDITION REPORT</th>
+                        </tr>
+                        <tr>
+                            <th style="background: #4472C4; color: white; border: 1px solid rgba(255,255,255,0.1);">COUNTA of Condition <br/> Platform</th>`;
+
+            // Condition Headers
+            conditions.forEach(c => {
+                html += `<th style="background: #4472C4; color: white; border: 1px solid rgba(255,255,255,0.1);">${c}</th>`;
+            });
+
+            // Grand Total Header
+            html += '<th style="background: #4472C4; color: white; border: 1px solid rgba(255,255,255,0.1);">Grand Total</th></tr></thead><tbody>';
+
+            // Data Rows (Platform)
+            platforms.forEach(platform => {
+                html += `<tr><td style="font-weight: 500; border: 1px solid var(--border);">${platform}</td>`;
+                let rowTotal = 0;
+
+                conditions.forEach(cond => {
+                    const count = filtered.filter(o =>
+                        (o.platform || 'Other').trim() === platform &&
+                        (o.condition || 'Unknown').trim() === cond
+                    ).length;
+
+                    rowTotal += count;
+                    conditionTotals[cond] += count; // Accumulate for footer
+
+                    html += `<td class="text-center" style="border: 1px solid var(--border);">${count > 0 ? count : ''}</td>`;
+                });
+
+                grandTotalAll += rowTotal;
+                html += `<td style="font-weight: 600; text-align: center; border: 1px solid var(--border);">${rowTotal}</td></tr>`;
+            });
+
+            // Footer Row (Total)
+            html += `<tr style="border-top: 3px solid var(--text-main); font-weight: bold; background: rgba(255,255,255,0.05);">
+                        <td style="color: var(--primary); border: 1px solid var(--border);">Total</td>`;
+
+            conditions.forEach(c => {
+                html += `<td class="text-center" style="border: 1px solid var(--border); color: white;">${conditionTotals[c]}</td>`;
+            });
+
+            html += `<td class="text-center" style="border: 1px solid var(--border); color: white;">${grandTotalAll}</td></tr>`;
+            html += '</tbody></table>';
+
+            document.getElementById('returnConditionResults').innerHTML = html;
+        };
+
+
+        window.generatePlatformTotalReport = function () {
+            const startDate = document.getElementById('platformTotalStart').value;
+            const endDate = document.getElementById('platformTotalEnd').value;
+
+            if (!startDate || !endDate) {
+                alert('Please select both Start and End dates.');
+                return;
+            }
+
+            // FILTER BY ORDER DATE
+            const filtered = orders.filter(o => {
+                if (!o.orderDate) return false;
+                const rowDate = parseDate(o.orderDate);
+                // Filter just by date, we are analyzing ALL orders
+                return rowDate >= startDate && rowDate <= endDate;
+            });
+
+            if (filtered.length === 0) {
+                document.getElementById('platformTotalResults').innerHTML = '<p class="text-center text-muted">No orders found in this date range.</p>';
+                return;
+            }
+
+            // Get Unique Lists (Rows: Platform)
+            const platforms = [...new Set(filtered.map(o => (o.platform || 'Other').trim()))].sort();
+
+            // Calculate Totals per Platform
+            let grandTotalAll = 0;
+
+            let html = '<table class="excel-table" style="border: 1px solid var(--border); width: 100%; max-width: 600px;">';
+
+            // Header 1
+            html += `<thead>
+                        <tr>
+                            <th colspan="2" style="background: #FEF0CB; color: black; font-weight: bold; border-bottom: 2px solid var(--border); text-align: left; font-size: 1.1em;">PLATFORM ANALYSIS</th>
+                        </tr>
+                        <tr>
+                            <th style="background: #4472C4; color: white; border: 1px solid rgba(255,255,255,0.1);">Platform</th>
+                            <th style="background: #4472C4; color: white; border: 1px solid rgba(255,255,255,0.1);">Total Orders</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+
+            // Data Rows (Platform)
+            platforms.forEach(platform => {
+                const count = filtered.filter(o => (o.platform || 'Other').trim() === platform).length;
+                grandTotalAll += count;
+                html += `<tr>
+                            <td style="font-weight: 500; border: 1px solid var(--border);">${platform}</td>
+                            <td style="font-weight: 600; text-align: center; border: 1px solid var(--border);">${count}</td>
+                        </tr>`;
+            });
+
+            // Footer Row (Total)
+            html += `<tr style="border-top: 3px solid var(--text-main); font-weight: bold; background: rgba(255,255,255,0.05);">
+                        <td style="color: var(--primary); border: 1px solid var(--border);">Total</td>
+                        <td class="text-center" style="border: 1px solid var(--border); color: white;">${grandTotalAll}</td>
+                    </tr>`;
+            html += '</tbody></table>';
+
+            document.getElementById('platformTotalResults').innerHTML = html;
+        };
+
+        function handleSearch(query) {
+            if (!query) return;
+            query = query.trim().toLowerCase();
+
+            let matchedField = null;
+
+            // Find index of order that matches
+            const index = orders.findIndex(o => {
+                if (o.orderNumber && o.orderNumber.toLowerCase() === query) { matchedField = 'orderNumber'; return true; }
+                if (o.trackingNumber && o.trackingNumber.toLowerCase() === query) { matchedField = 'trackingNumber'; return true; }
+                if (o.sku && o.sku.toLowerCase() === query) { matchedField = 'sku'; return true; }
+                if (o.packingNumber && o.packingNumber.toLowerCase() === query) { matchedField = 'packingNumber'; return true; }
+                if (o.returnTrackingNumber && o.returnTrackingNumber.toLowerCase() === query) { matchedField = 'returnTrackingNumber'; return true; }
+                return false;
+            });
+
+            if (index !== -1) {
+                // Calculate which page this item is on
+                const targetPage = Math.ceil((index + 1) / rowsPerPage);
+
+                // Switch to that page if needed
+                if (currentPage !== targetPage) {
+                    currentPage = targetPage;
+                    render();
+                }
+
+                // Small delay to allow render to complete before querying DOM
+                setTimeout(() => {
+                    const row = document.querySelector(`tr[data-index="${index}"]`);
+                    if (row) {
+                        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+                        // CLEAR PREVIOUS HIGHLIGHTS GLOBALLY
+                        document.querySelectorAll('.highlight-row').forEach(el => el.classList.remove('highlight-row'));
+
+                        // Highlight specific cell matching
+                        if (matchedField) {
+                            const input = row.querySelector(`input[onchange*="'${matchedField}'"], select[onchange*="'${matchedField}'"]`);
+                            if (input) {
+                                input.classList.add('highlight-row');
+                            } else {
+                                row.classList.add('highlight-row');
+                            }
+                        } else {
+                            row.classList.add('highlight-row');
+                        }
+
+                        // Refocus search for next scan
+                        setTimeout(() => {
+                            const searchInput = document.getElementById('searchInput');
+                            if (searchInput) {
+                                searchInput.focus();
+                                searchInput.value = '';
+                            }
+                        }, 100);
+                    }
+                }, 50); // 50ms delay for render
+            } else {
+                alert('Order not found!');
+                document.getElementById('searchInput').value = '';
+            }
+        }
+
+        // Initial Layout
+        render();
+
+        function logout() {
+            localStorage.removeItem('currentUser');
+            window.location.href = 'signin.html';
+        }
+
+    </script>
+</body>
+
+</html>

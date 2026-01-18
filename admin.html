@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - User Management</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- Simple Header -->
+    <nav class="navbar" style="border-bottom: 1px solid var(--border); background: var(--bg-card);">
+        <div class="container nav-content">
+            <div class="logo">Stream<span>line</span> Admin</div>
+            <a href="signin.html" class="btn btn-glass">Logout</a>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="container" style="padding-top: 2rem;">
+            <div class="dashboard-header">
+                <div>
+                    <h1>Registered Users</h1>
+                    <p class="text-muted">View all user credentials.</p>
+                </div>
+            </div>
+
+            <div class="table-container"
+                style="background: var(--bg-card); padding: 1rem; border-radius: 1rem; border: 1px solid var(--border);">
+                <table class="excel-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th style="color: #ef4444;">Password</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminTableBody">
+                        <!-- Users loads here -->
+                    </tbody>
+                </table>
+                <div id="noUsersmsg" class="text-center text-muted" style="padding: 2rem; display: none;">
+                    No registered users found.
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- User Data Modal -->
+    <div id="userModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">User Data</h2>
+                <button onclick="closeModal()" class="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="table-container">
+                    <table class="excel-table">
+                        <thead>
+                            <tr>
+                                <th>Order Date</th>
+                                <th>Order No</th>
+                                <th>Packing No</th>
+                                <th>Ship Date</th>
+                                <th>Platform</th>
+                                <th>SKU</th>
+                                <th>Amount</th>
+                                <th>Tracking No</th>
+                                <th>Return Date</th>
+                                <th>Return Type</th>
+                                <th>Return Tracking</th>
+                                <th>Condition</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modalTableBody">
+                            <!-- Data loads here -->
+                        </tbody>
+                    </table>
+                    <div id="noDataMsg" class="text-center text-muted" style="padding: 2rem; display: none;">
+                        No orders found for this user.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Auth Check
+        const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        if (!currentUser || currentUser.role !== 'admin') {
+            window.location.href = 'signin.html';
+        }
+
+        // Logout
+        function logout() {
+            localStorage.removeItem('currentUser');
+            window.location.href = 'signin.html';
+        }
+
+        document.querySelector('.btn-glass').onclick = (e) => {
+            e.preventDefault();
+            logout();
+        };
+
+        // Load users
+        function loadUsers() {
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const tbody = document.getElementById('adminTableBody');
+            const emptyMsg = document.getElementById('noUsersmsg');
+
+            tbody.innerHTML = '';
+
+            if (users.length === 0) {
+                emptyMsg.style.display = 'block';
+            } else {
+                emptyMsg.style.display = 'none';
+                users.forEach(user => {
+                    // Skip showing the admin themselves in the list if you want, 
+                    // or show them but disable delete. 
+                    // For now, let's show all.
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="font-weight: 500;">${user.name || '-'}</td>
+                        <td>${user.email || '-'}</td>
+                        <td style="font-family: monospace; color: #ef4444;">${user.password || '-'}</td>
+                        <td>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button onclick="viewUser('${user.email}')" class="btn btn-glass" style="padding: 0.25rem 0.75rem; font-size: 0.8rem;">View</button>
+                                <button onclick="deleteUser('${user.email}')" class="btn btn-glass" style="padding: 0.25rem 0.75rem; font-size: 0.8rem; color: #ef4444; border-color: rgba(239,68,68,0.3);">Delete</button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+
+        // Delete User
+        window.deleteUser = function (email) {
+            if (confirm('Are you sure you want to delete this user? This will also DELETE ALL their data permanently.')) {
+                let users = JSON.parse(localStorage.getItem('users') || '[]');
+                users = users.filter(u => u.email !== email);
+                localStorage.setItem('users', JSON.stringify(users));
+
+                // Delete their data
+                localStorage.removeItem(`orders_${email}`);
+
+                loadUsers();
+            }
+        };
+
+        // View User Data
+        window.viewUser = function (email) {
+            const modal = document.getElementById('userModal');
+            const title = document.getElementById('modalTitle');
+            const tbody = document.getElementById('modalTableBody');
+            const noData = document.getElementById('noDataMsg');
+
+            title.innerText = `Data for: ${email}`;
+
+            // Get user data
+            const userOrders = JSON.parse(localStorage.getItem(`orders_${email}`) || '[]');
+
+            tbody.innerHTML = '';
+
+            if (userOrders.length === 0) {
+                noData.style.display = 'block';
+            } else {
+                noData.style.display = 'none';
+                userOrders.forEach(o => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${o.orderDate || '-'}</td>
+                        <td>${o.orderNumber || '-'}</td>
+                        <td>${o.packingNumber || '-'}</td>
+                        <td>${o.shipDate || '-'}</td>
+                        <td>${o.platform || '-'}</td>
+                        <td>${o.sku || '-'}</td>
+                        <td>${o.amount || '-'}</td>
+                        <td>${o.trackingNumber || '-'}</td>
+                        <td>${o.returnDate || '-'}</td>
+                        <td>${o.returnType || '-'}</td>
+                        <td>${o.returnTrackingNumber || '-'}</td>
+                        <td>${o.condition || '-'}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            modal.classList.add('active');
+        };
+
+        // Close Modal
+        window.closeModal = function () {
+            document.getElementById('userModal').classList.remove('active');
+        };
+
+        // Close on outside click
+        document.getElementById('userModal').addEventListener('click', function (e) {
+            if (e.target === this) closeModal();
+        });
+
+        // Initial Load
+        loadUsers();
+    </script>
+</body>
+
+</html>
